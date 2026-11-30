@@ -106,6 +106,31 @@ A score tells a student how well a model did, not what it learned. A picture of 
 
 Python, scikit-learn, matplotlib, NumPy, PCA, data visualisation.",,Software & Tools,true,false,false,6,"Personal project, 2026",completed,,
 nasa-turbofan,NASA turbofan predictive maintenance,Failure prediction for turbofan engines from NASA's C-MAPSS run-to-failure sensor data.,,,ML for Physical Systems,true,false,false,7,"Hi! Paris Data Boot Camp and hackathon, IP Paris and HEC",completed,,
+dissonance,Dissonance: where parliaments and the public diverge,"An interactive map comparing parliamentary votes with public opinion, and the tone of debate with public discussion. Built by a team of five from École Polytechnique, HEC Paris and ENSAE.","Built at the **Hi!ckathon 2026** of **Hi! Paris**, the AI centre of IP Paris and HEC Paris, on the theme of AI and democracy, in a team of five from École Polytechnique, HEC Paris and ENSAE.
+
+## In short
+
+Citizens can see how parliament votes, but not easily whether those votes, or the tone of the debate, match what the public thinks. [Dissonance](https://dissonance-two.vercel.app) is an interactive map of where parliaments and the public align or diverge, across countries and policy topics.
+
+## What it shows
+
+- Parliamentary votes against public opinion on the same issue.
+- The emotional tone of parliamentary debate against that of public discussion, shown as full distributions, because similar averages can hide very different ways of expressing emotion.
+
+We piloted it on selected 2025 immigration votes in France, Italy and the UK. In the UK and France, public comments were far more negative than parliamentary speech: about 69% of UK and 67% of French comments scored below 0.4 on emotional tone, against roughly 25% of parliamentary excerpts.
+
+## Who it is for
+
+Citizens comparing their representatives' votes with public opinion, and companies seeing where opinion and policy diverge on issues that affect them.
+
+## The prediction task: reading emotion without labels
+
+The hackathon's separate prediction task asked for the emotional tone and intensity (valence and arousal) of 372,812 speech turns from four parliamentary chambers, in French and English, with no labelled data. We built the scores from research on emotion in text, unsupervised clustering and a small self-supervised model, tuned on leaderboard feedback to a concordance (CCC) of 0.64 for valence and 0.73 for arousal.
+
+## Links
+
+- [Dissonance, the live site](https://dissonance-two.vercel.app) and [how it works](https://dissonance-two.vercel.app/method.html)
+- [Code for the prediction task](https://github.com/madhav-gupta-ai/political-speech-analysis)",https://github.com/madhav-gupta-ai/political-speech-analysis,Trustworthy AI & Society;NLP,true,false,false,8,"Hi!ckathon 2026, Hi! Paris (IP Paris and HEC Paris)",completed,,https://dissonance-two.vercel.app
 protein-ion-channels,Protein ion-channel classification,"Classifying ion-channel proteins from their sequences with ESM-2 and ProtBERT embeddings, reaching a best accuracy of 97.26%. My part was model development and experimentation.","## In short
 
 A team project that classifies ion-channel proteins from their amino-acid sequences, using embeddings from two protein language models, ESM-2 and ProtBERT. The best model reached 97.26% accuracy. My part was model development and experimentation.
@@ -124,7 +149,7 @@ A best accuracy of 97.26%, ahead of traditional feature-extraction methods.
 
 ## Methods and tools
 
-Protein language models, ESM-2, ProtBERT, sequence embeddings, transfer learning, classification.",,Health & Biomedicine,true,false,false,8,Team project,completed,,
+Protein language models, ESM-2, ProtBERT, sequence embeddings, transfer learning, classification.",,Health & Biomedicine,true,false,false,9,Team project,completed,,
 iris-hud,IRIS HUD: live open-set face recognition,"A smart-glasses-style display over a live webcam stream: it names known people and flags strangers, and adds emotions, live subtitles and object labels.","Course project for **CSC_51073 Image Analysis and Computer Vision (2025)** at **École Polytechnique**, with one classmate.
 
 ## In short
@@ -150,7 +175,7 @@ Averaged over five runs, our model recognised faces with 92.1% accuracy and a ma
 
 ## Methods and tools
 
-Computer vision, open-set face recognition, contrastive learning, Siamese networks, FaceNet, RetinaFace, YOLOv8, object detection, gaze estimation, emotion recognition, speech-to-text, real-time inference, Optuna.",https://github.com/laiba12345/Smart-Glasses-Attention-Perception-System,Computer Vision,true,true,false,9,"Course project, École Polytechnique, 2025",completed,,
+Computer vision, open-set face recognition, contrastive learning, Siamese networks, FaceNet, RetinaFace, YOLOv8, object detection, gaze estimation, emotion recognition, speech-to-text, real-time inference, Optuna.",https://github.com/laiba12345/Smart-Glasses-Attention-Perception-System,Computer Vision,true,true,false,10,"Course project, École Polytechnique, 2025",completed,,
 actor-embedded-fqi,Actor-embedded fitted Q-iteration,"A review of fitted Q-iteration for power-system control, and a proposed variant that uses an actor network to avoid a costly search over actions. Theory only.","Course project for **CSC_52073_EP Optimisation and Responsible AI (2026)** at **École Polytechnique**, with one classmate.
 
 ## In short
@@ -167,7 +192,7 @@ An actor network learns to propose the best action from the current Q-function, 
 
 ## Methods and tools
 
-Batch reinforcement learning, fitted Q-iteration, approximate dynamic programming, actor-critic methods, power-system control.",,Reinforcement Learning;Optimisation & Control,true,false,false,10,"Course project, École Polytechnique, 2026",completed,,
+Batch reinforcement learning, fitted Q-iteration, approximate dynamic programming, actor-critic methods, power-system control.",,Reinforcement Learning;Optimisation & Control,true,false,false,11,"Course project, École Polytechnique, 2026",completed,,
 end-frame-video-diffusion,Generating the past: end-frame video diffusion,Fine-tuning a video diffusion model to generate the events that lead up to a given last frame; an exploratory proof of concept with qualitative results.,"Course project for **Multimodal Generative AI (2026)** at **École Polytechnique**, with one classmate.
 
 ## In short
@@ -189,7 +214,7 @@ Three demonstration videos show the model generating, in reverse order, events t
 
 ## Methods and tools
 
-Video diffusion, LoRA fine-tuning, image-to-video generation, generative AI.",,Computer Vision,true,false,false,11,"Course project, École Polytechnique, 2026",completed,,
+Video diffusion, LoRA fine-tuning, image-to-video generation, generative AI.",,Computer Vision,true,false,false,12,"Course project, École Polytechnique, 2026",completed,,
 decentralised-privacy,Decentralised privacy in trust-based clusters,"Two protocols for differential privacy in decentralised learning when users trust their own cluster, with analytical bounds on noise and privacy loss. Theory only.","Course project for **Emerging Topics in Machine Learning (2025)** at **École Polytechnique**, with three classmates.
 
 ## In short
@@ -213,7 +238,7 @@ Analytical bounds on noise and privacy loss for both protocols. For the same pri
 
 ## Methods and tools
 
-Differential privacy, network differential privacy, decentralised and federated learning, privacy amplification, random walks.",,Trustworthy AI & Society,true,false,false,12,"Course project, École Polytechnique, 2025",completed,,
+Differential privacy, network differential privacy, decentralised and federated learning, privacy amplification, random walks.",,Trustworthy AI & Society,true,false,false,13,"Course project, École Polytechnique, 2025",completed,,
 polarised-perspectives,Polarised Perspectives,"An agent-based simulation of rival political WhatsApp campaigns on a network of 200 citizens, testing which campaign lever matters most; persuasiveness came out strongest.","Course project for **MATH231 Modeling for Social Sciences (2024)** at **FLAME University, Pune**, taught by **Professor Santosh Kudtarkar**. The full write-up is on my [writing page](/blog/polarised-perspectives/).
 
 ## In short
@@ -236,7 +261,7 @@ A more persuasive message converted the entire population in 8 time steps, again
 
 ## Methods and tools
 
-Agent-based modelling, network science, opinion dynamics, simulation, Bayesian optimisation (Optuna). Python, NetworkX.",https://github.com/madhav-gupta-ai/Polarised-Perspectives,Trustworthy AI & Society,true,false,false,13,"Course project, FLAME University, 2024",completed,,/blog/polarised-perspectives/
+Agent-based modelling, network science, opinion dynamics, simulation, Bayesian optimisation (Optuna). Python, NetworkX.",https://github.com/madhav-gupta-ai/Polarised-Perspectives,Trustworthy AI & Society,true,false,false,14,"Course project, FLAME University, 2024",completed,,/blog/polarised-perspectives/
 zero-shot-clinical-notes,Zero-shot clinical note scoring,"Scoring clinical patient notes against an exam rubric with no model training: a biomedical QA model finds the evidence and sentence embeddings check it. Accuracy 0.62, F1 0.68.","Course project for **DTSC422 Natural Language Processing (2024)** at **FLAME University, Pune**, taught by **Professor Harish Karnick**.
 
 ## In short
@@ -259,7 +284,7 @@ Accuracy 0.62 and F1 0.68 on feature classification. Precision was much higher t
 
 ## Methods and tools
 
-Clinical NLP, zero-shot learning, extractive question answering, BioBERT, sentence embeddings, Python, Hugging Face Transformers.",https://github.com/madhav-gupta-ai/Score-Clinical-Patient-Notes,NLP;Health & Biomedicine,true,false,false,14,"Course project, FLAME University, 2024",completed,,
+Clinical NLP, zero-shot learning, extractive question answering, BioBERT, sentence embeddings, Python, Hugging Face Transformers.",https://github.com/madhav-gupta-ai/Score-Clinical-Patient-Notes,NLP;Health & Biomedicine,true,false,false,15,"Course project, FLAME University, 2024",completed,,
 ai-movie-dubbing,AI movie dubbing,"A pipeline to subtitle films and dub them into English in the original actors' voices. My part was voice extraction; its noise classifier reached 73.95% accuracy, up from 69.30%.","Course project for **CSIT431 Advanced Machine Learning (2023)** at **FLAME University, Pune**, taught by **Professor Santosh Kudtarkar**.
 
 ## In short
@@ -284,7 +309,7 @@ The noise classifier's test accuracy rose from 69.30% to 73.95% after a redesign
 
 ## Methods and tools
 
-Speech and audio ML, noise classification, spectral gating, source separation, speech recognition, voice cloning, text-to-speech. Python, Spleeter, Whisper, Tortoise TTS, Tacotron 2.",https://github.com/madhav-gupta-ai/voice-extractor,NLP,true,false,false,15,"Course project, FLAME University, 2023",completed,,
+Speech and audio ML, noise classification, spectral gating, source separation, speech recognition, voice cloning, text-to-speech. Python, Spleeter, Whisper, Tortoise TTS, Tacotron 2.",https://github.com/madhav-gupta-ai/voice-extractor,NLP,true,false,false,16,"Course project, FLAME University, 2023",completed,,
 matrix-cipher,matrix-cipher,"A from-scratch, four-layer matrix cipher for text and files that detects tampering; pure Python, packaged as a library and a command-line tool.","Course project for **CSIT303 Fundamentals of Computer Security (2022)** at **FLAME University, Pune**.
 
 ## In short
@@ -306,7 +331,7 @@ Pure Python with no dependencies, installed as a library (`matrixcipher`) and a 
 
 ## Methods and tools
 
-Cryptography, encryption, integrity checking, key derivation, Python packaging, command-line tools, testing.",https://github.com/madhav-gupta-ai/matrix-cipher,Software & Tools,true,false,false,16,"Course project, FLAME University, 2022",completed,,
+Cryptography, encryption, integrity checking, key derivation, Python packaging, command-line tools, testing.",https://github.com/madhav-gupta-ai/matrix-cipher,Software & Tools,true,false,false,17,"Course project, FLAME University, 2022",completed,,
 wine-quality-analysis,Statistical Analysis of Wine Quality,"Exploratory multivariate analysis of 6,497 wines in R — regression, ANOVA, PCA, and factor analysis — with 92.4% colour-classification accuracy.","Conducted exploratory multivariate analysis of a 6,497-sample Wine Quality dataset using linear regression, ANOVA, PCA, and factor analysis.
 
 Identified key quality predictors and classified wines by colour with 92.4% logistic-regression accuracy.",,R;Statistics;PCA;Regression,false,true,false,4,,,,

@@ -3,7 +3,7 @@ import { glob, file } from 'astro/loaders';
 import { parse as parseCsv } from 'csv-parse/sync';
 
 // Papers & projects are managed as CSVs (src/data/*.csv) — one row per entry,
-// quoted cells may contain commas/newlines/markdown. See CLAUDE.md for columns.
+// quoted cells may contain commas/newlines/markdown.
 const csvParser = (text: string) =>
   parseCsv(text, { columns: true, bom: true, skip_empty_lines: true });
 

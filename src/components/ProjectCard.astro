@@ -22,7 +22,9 @@ const href = `/projects/${project.id}/`;
       <div class="actions">
         {d.hasPage && <a class="action mono" href={href}>Details →</a>}
         <div class="action-ext">
-          {d.linkUrl && <a class="action mono" href={d.linkUrl}>Essay →</a>}
+          {d.linkUrl && (d.linkUrl.startsWith('http')
+            ? <a class="action mono" href={d.linkUrl} target="_blank" rel="noopener">Website ↗</a>
+            : <a class="action mono" href={d.linkUrl}>Essay →</a>)}
           {d.codeUrl && <a class="action mono" href={d.codeUrl} target="_blank" rel="noopener">GitHub ↗</a>}
           {d.pdfUrl && <a class="action mono" href={d.pdfUrl} target="_blank" rel="noopener">PDF ↗</a>}
         </div>
