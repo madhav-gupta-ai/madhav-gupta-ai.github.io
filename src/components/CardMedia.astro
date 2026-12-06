@@ -1,0 +1,198 @@
+---
+// 16:9 media slot shared by ProjectCard and PaperCard.
+// image → static JPEG, plus an animated card.webp beside it if one exists (motion-allowed only);
+// neither → graph-paper placeholder with an icon. A figure (below) takes precedence over the image.
+import fs from 'node:fs';
+
+interface Props {
+  id: string;
+  image?: string;
+  kind: 'project' | 'paper';
+}
+const { id, image, kind } = Astro.props;
+// figure → an inline SVG from src/card-visuals/<projects|papers>/<id>.svg, drawn on the graph paper in theme colours
+const figures = import.meta.glob('../card-visuals/*/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const figure = figures[`../card-visuals/${kind}s/${id}.svg`];
+const webp = image?.replace(/\.jpe?g$/, '.webp');
+const animated = webp && webp !== image && fs.existsSync(`public${webp}`);
+---
+
+{
+  figure ? (
+    <div class="media placeholder figure" set:html={figure} />
+  ) : image ? (
+    <picture class="media">
+      {animated && <source type="image/webp" srcset={webp} media="(prefers-reduced-motion: no-preference)" />}
+      <img src={image} alt="" width="640" height="360" loading="lazy" decoding="async" />
+    </picture>
+  ) : (
+    <div class="media placeholder" aria-hidden="true">
+      {kind === 'paper' ? (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <path d="M14 2v6h6M8 13h8M8 17h5"></path>
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+      )}
+    </div>
+  )
+}
+
+<style>
+  /* bleeds to the card edges; assumes the card's padding is --space-lg */
+  .media {
+    display: block;
+    width: calc(100% + 2 * var(--space-lg));
+    aspect-ratio: 16 / 9;
+    margin: calc(-1 * var(--space-lg)) calc(-1 * var(--space-lg)) var(--space-md);
+    border-bottom: 1px solid var(--border);
+    border-radius: var(--rounded-md) var(--rounded-md) 0 0;
+    overflow: hidden;
+  }
+
+  .media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+  }
+
+  /* graph paper, kept faint and sparse: fine grid every 24px, a stronger line every 96px */
+  .placeholder {
+    --grid: color-mix(in srgb, var(--accent) 4%, transparent);
+    --grid-major: color-mix(in srgb, var(--accent) 8%, transparent);
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(var(--grid-major) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+    background-position: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+  }
+
+  .placeholder svg {
+    width: 36px;
+    height: 36px;
+  }
+
+  :global(html[data-theme='light']) .placeholder {
+    --grid: color-mix(in srgb, var(--accent) 5%, transparent);
+    --grid-major: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+
+  /* figures: one line weight and palette for every card, whatever its scale */
+  /* the svg fills the 16:9 box exactly, so every card's media ends at the same line */
+  .figure {
+    position: relative;
+  }
+
+  .figure :global(svg) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .figure :global(path),
+  .figure :global(circle.ring) {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .figure :global(.ln) {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  .figure :global(.ln.thin) {
+    stroke-width: 1;
+  }
+
+  .figure :global(.ln2) {
+    stroke: var(--muted);
+    stroke-width: 1;
+    opacity: 0.55;
+  }
+
+  .figure :global(.ln2.thick) {
+    stroke-width: 2;
+    opacity: 0.8;
+  }
+
+  .figure :global(.ln2.faint) {
+    opacity: 0.25;
+  }
+
+  .figure :global(.ring) {
+    stroke: var(--accent);
+    stroke-width: 1.5;
+  }
+
+  .figure :global(.fl) {
+    fill: var(--accent);
+    stroke: none;
+    opacity: 0.16;
+  }
+
+  .figure :global(.fl2) {
+    fill: var(--muted);
+    stroke: none;
+    opacity: 0.18;
+  }
+
+  .figure :global(.dt) {
+    fill: var(--accent);
+    stroke: none;
+  }
+
+  .figure :global(.dt2) {
+    fill: var(--muted);
+    stroke: none;
+    opacity: 0.55;
+  }
+
+  .figure :global(.strong) {
+    opacity: 0.85;
+  }
+
+  .figure :global(.p) {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* SMIL motion (screw morph, car on the circuit) only when motion is allowed; otherwise the still */
+  .figure :global(.motion) {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .figure :global(.motion) {
+      display: inline;
+    }
+
+    .figure :global(.still) {
+      display: none;
+    }
+
+    .figure :global(path.d) {
+      stroke-dasharray: 1;
+    }
+  }
+
+  /* soften white-background plots on the navy card */
+  :global(html:not([data-theme='light'])) .media img {
+    filter: brightness(0.9);
+  }
+</style>

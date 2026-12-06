@@ -1,7 +1,7 @@
 ---
 // Awards and activities: a title plus one line each, in the Experience idiom.
 interface Props {
-  items: { title: string; text: string }[];
+  items: { title: string; text: string; href?: string }[];
 }
 const { items } = Astro.props;
 ---
@@ -10,7 +10,7 @@ const { items } = Astro.props;
   {
     items.map((a) => (
       <li class="reveal">
-        <h3>{a.title}</h3>
+        <h3>{a.href ? <a href={a.href}>{a.title}</a> : a.title}</h3>
         <p>{a.text}</p>
       </li>
     ))
@@ -44,6 +44,16 @@ const { items } = Astro.props;
     font-weight: 600;
     line-height: 1.4;
     color: var(--heading);
+  }
+
+  .activities h3 a {
+    color: inherit;
+    transition: color var(--transition);
+  }
+
+  .activities h3 a:hover {
+    color: var(--accent);
+    text-decoration: none;
   }
 
   .activities p {

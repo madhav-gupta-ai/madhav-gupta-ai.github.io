@@ -1,19 +1,22 @@
 ---
+import CardMedia from './CardMedia.astro';
+
 const { project } = Astro.props;
 const d = project.data;
 const href = `/projects/${project.id}/`;
 ---
 
 <article class="card reveal">
-  <div class="card-top">
-    <svg class="folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-    </svg>
-    {d.ongoing && <span class="badge">Ongoing</span>}
-  </div>
+  <CardMedia id={project.id} image={d.image} kind="project" />
   {d.context && <div class="context mono">{d.context}</div>}
   <h3>{d.hasPage ? <a href={href}>{d.title}</a> : d.title}</h3>
   <p>{d.summary}</p>
+  {(d.ongoing || d.award) && (
+    <div class="tag-row badges">
+      {d.ongoing && <span class="badge">Ongoing</span>}
+      {d.award && <span class="badge">{d.award}</span>}
+    </div>
+  )}
   <div class="tag-row">
     {d.tags.map((t: string) => <span class="tag">{t}</span>)}
   </div>
@@ -23,7 +26,7 @@ const href = `/projects/${project.id}/`;
         {d.hasPage && <a class="action mono" href={href}>Details →</a>}
         <div class="action-ext">
           {d.linkUrl && (d.linkUrl.startsWith('http')
-            ? <a class="action mono" href={d.linkUrl} target="_blank" rel="noopener">Website ↗</a>
+            ? <a class="action mono" href={d.linkUrl} target="_blank" rel="noopener">Live app ↗</a>
             : <a class="action mono" href={d.linkUrl}>Essay →</a>)}
           {d.codeUrl && <a class="action mono" href={d.codeUrl} target="_blank" rel="noopener">GitHub ↗</a>}
           {d.pdfUrl && <a class="action mono" href={d.pdfUrl} target="_blank" rel="noopener">PDF ↗</a>}
@@ -50,19 +53,6 @@ const href = `/projects/${project.id}/`;
     border-color: var(--accent);
   }
 
-  .card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: var(--space-md);
-  }
-
-  .folder {
-    width: 36px;
-    height: 36px;
-    color: var(--accent);
-  }
-
   .context {
     color: var(--accent);
     font-size: 0.72rem;
@@ -75,7 +65,8 @@ const href = `/projects/${project.id}/`;
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-sm);
-    margin-top: var(--space-md);
+    margin-top: auto;
+    padding-top: var(--space-md);
   }
 
   .action-ext {
@@ -120,7 +111,6 @@ const href = `/projects/${project.id}/`;
     color: var(--muted);
     font-size: 0.875rem;
     margin-top: var(--space-sm);
-    flex: 1;
   }
 
   .tag-row {

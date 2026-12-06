@@ -128,11 +128,11 @@ const education = [
 
 const activities = [
   // awards
+  { title: 'Runner-up and Finalist, Adopt AI Hackathon 2026', text: 'Out of 100 teams, at the Disinformation and Democratic Sovereignty hackathon run by the French Presidency, for Concorde.', href: '/projects/concorde' },
   { title: 'Best Paper Award (3rd place), ICDMAI 2026', text: 'For the minority-class oversampling paper.' },
   // activities
   { title: 'Founding Member, IEEE Polytechnique', text: 'Co-founded the IEEE student chapter at École Polytechnique (X-IEEE) in 2025.' },
   { title: 'Class Representative, École Polytechnique', text: 'Represented the Trustworthy and Responsible AI cohort to Polytechnique leadership.' },
-  { title: 'Adopt AI Hackathon (selected)', text: 'Disinformation and Democratic Sovereignty challenge, run by the French Presidency.' },
   { title: 'Co-founder, DotSlash Tech Club, FLAME', text: "Executive member of FLAME's first official tech club." },
   { title: 'Elected President, Philosophy Club, FLAME', text: 'Led a team of 15-20 and ran over 10 events.' },
 ];
@@ -193,9 +193,8 @@ const skills = [
       <div class="about-grid">
         <div class="about-text reveal">
           <p>
-            I work on machine learning for physical and industrial systems: learning how a process
-            behaves, then optimising and controlling it. So far that has meant chemical reactors,
-            tyre extruders at <a href="/projects/michelin-extruder-screws/">Michelin</a> and racing cars.
+            I'm a research engineer working on machine learning for physical systems, in both
+            research and industry.
           </p>
           <p>
             My main interests are reinforcement learning,
@@ -899,6 +898,69 @@ const skills = [
 
     .card-grid {
       grid-template-columns: 1fr;
+    }
+  }
+
+  /* phones: each home card section becomes a swipeable row; the next card peeks in */
+  @media (max-width: 720px) {
+    .card-grid {
+      display: flex;
+      gap: var(--space-md);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      margin-inline: calc(-1 * var(--space-lg));
+      padding: var(--space-xs) var(--space-lg) var(--space-md);
+      scroll-padding-inline: var(--space-lg);
+    }
+
+    .card-grid::-webkit-scrollbar {
+      display: none;
+    }
+
+    .card-grid > :global(.card) {
+      flex: 0 0 85%;
+      min-width: 0;
+      scroll-snap-align: start;
+    }
+
+    /* cards off to the side never cross the reveal threshold, so show them outright */
+    .card-grid > :global(.reveal) {
+      opacity: 1;
+      transform: none;
+    }
+
+    .card-grid > :global(.card:hover) {
+      transform: none;
+    }
+
+    /* keeps the end padding after the last card (dropped by some browsers in overflow rows) */
+    .card-grid::after {
+      content: '';
+      flex: 0 0 1px;
+    }
+
+    /* in the narrow carousel card the buttons flow left and wrap as one row */
+    .card-grid :global(.actions) {
+      justify-content: flex-start;
+      gap: 6px;
+    }
+
+    .card-grid :global(.action-ext) {
+      display: contents;
+    }
+
+    .card-grid :global(.action) {
+      padding: 6px 7px;
+      white-space: nowrap;
+    }
+
+    .card-grid :global(.venue) {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
   }
 </style>

@@ -64,6 +64,7 @@ const papers = defineCollection({
       homepage: boolCell(false),
       featured: boolCell(false),
       order: numCell(999),
+      image: optStr,
     })
     .transform((r) => ({
       title: r.card_title ?? r.full_title,
@@ -83,6 +84,7 @@ const papers = defineCollection({
       homepage: r.homepage,
       featured: r.featured,
       order: r.order,
+      image: r.image,
     })),
 });
 
@@ -106,6 +108,8 @@ const projects = defineCollection({
       }, z.enum(['ongoing', 'completed'])),
       pdf_url: optStr,
       link_url: optStr,
+      image: optStr,
+      award: optStr,
     })
     .transform((r) => ({
       title: r.title,
@@ -116,6 +120,8 @@ const projects = defineCollection({
       codeUrl: r.code_url,
       pdfUrl: r.pdf_url,
       linkUrl: r.link_url,
+      image: r.image,
+      award: r.award,
       context: r.context,
       ongoing: r.status === 'ongoing',
       tags: r.keywords,

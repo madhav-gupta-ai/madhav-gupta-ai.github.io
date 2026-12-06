@@ -16,7 +16,8 @@ export async function getStaticPaths() {
 
 const { paper } = Astro.props;
 const d = paper.data;
-const detailsHtml = marked.parse(d.detailsMd);
+// figures load lazily so long pages stay light
+const detailsHtml = (marked.parse(d.detailsMd) as string).replaceAll('<img ', '<img loading="lazy" decoding="async" ');
 ---
 
 <Base title={`${d.fullTitle} | Madhav Gupta`} description={d.summary}>

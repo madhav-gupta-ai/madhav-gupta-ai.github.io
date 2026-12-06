@@ -1,4 +1,65 @@
-id,title,card_text,details_md,code_url,keywords,visible,homepage,featured,order,context,status,pdf_url,link_url
+id,title,card_text,details_md,code_url,keywords,visible,homepage,featured,order,context,status,pdf_url,link_url,image,award
+michelin-extruder-screws,Dynamic optimisation of extruder screws for tyre manufacturing,"50x simulated flow on a single-screw extruder (4 → 208 L/min) and 2x on a twin-screw extruder, found with genetic algorithms after I made the simulators up to 125x faster.","## In short
+
+In seven months at Michelin, I worked on the dynamic optimisation of extruder screws for tyre manufacturing, on both single-screw and twin-screw extruders. I made the single-screw simulator 125x faster, cutting a design search from over 8 hours to 4 minutes, and used evolutionary algorithms to find a design with 50x simulated flow (4 → 208 L/min). For the twin-screw extruder, I extended the physics model, made it about 30x faster, and used NSGA-II to find a design with 2x the flow and a 3x flatter flow curve. I then trained neural surrogates (GNN, CNN) on 200,000 twin-screw designs for gradient-based design optimisation.
+
+## The problem
+
+An extruder's rotating screws push rubber through a die, and their shape sets how much rubber flows and how hot it gets. Michelin's screws were hand-crafted and tested, and its EXPLORE team asked whether machine learning could optimise them. Physics models already existed, but they were too slow for a large search and gave no usable gradients. There was also no dataset of measured designs.
+
+## What I did
+
+**Single-screw extruder.** I made the model 125x faster (560.6 ms to 4.5 ms per design) by cutting its main computation from O(N²) to O(N), caching tables and scoring designs in parallel. I described the whole screw as a 401-value design vector, with penalties for overheating above 100 °C and for profiles that could not be manufactured. Starting from 324 engineered designs, I ran Differential Evolution and Particle Swarm Optimisation, then tested the best design on 343 simulated rubbers.
+
+![Animation of the single-screw search over 400 generations. Left: the best design so far, plotted by flow rate against outlet temperature, climbs upwards while staying left of the dashed 100 °C line. Right: that design's screw profile, which changes from a smooth tapered shape to a ridged one.](/images/projects/michelin-extruder-screws/single-screw-search.gif)
+
+*The single-screw search at work: generation by generation, the best design's flow and outlet temperature (left) and its screw profile (right).*
+
+**Twin-screw extruder.** I extended the model with two further leakage paths and a new chamber-volume calculation (error from about 40% to about 2%), and made it about 30x faster. The flow had to be high and stay flat as die pressure rises from 50 to 500 bar, so I used NSGA-II, a multi-objective genetic algorithm, to map the trade-off.
+
+![Drawings of the three twin-screw designs picked from the trade-off, stacked from top to bottom: FLAT, with nine chambers; FLOW, with four; and KNEE, with four. Each label gives the chamber count and the flow at 50 bar.](/images/projects/michelin-extruder-screws/twin-screw-picks.png)
+
+*The three designs picked from the twin-screw trade-off: FLAT has nine short chambers, FLOW and KNEE four wide ones.*
+
+**Neural surrogates.** I scored 200,000 twin-screw designs with the physics model and trained three networks on them: an MLP, a graph neural network that treats the chambers as nodes and the leak paths as edges, and a CNN. I then optimised designs by gradient descent through the networks.
+
+![A graph of eight circles in two rows of four, one row per screw. Arrows in both directions link neighbouring circles along each row (labelled rail), the two circles facing each other across the rows (labelled rung), and neighbours diagonally across the rows (labelled diagonal).](/images/projects/michelin-extruder-screws/ladder-graph.svg)
+
+*The graph the ladder networks run on: the chambers of the two screws as nodes, with one message per arrow along each screw, across the pair and diagonally.*
+
+## Results
+
+All flows come from the physics models; comparison with machine data is a next step.
+
+**Single screw.** 50x simulated flow (4 → 208 L/min). At 150 rpm the design overheats on 3.5% of the 343 rubbers; run slower, the same geometry stays under 100 °C on all of them, at a mean of about 132 L/min.
+
+**Twin screw.** From the NSGA-II trade-off I picked three designs. KNEE, the one I recommended, gives 2x the baseline's flow on a 3x flatter curve. The span is how far the flow falls as die pressure rises from 50 to 500 bar: the lower, the flatter.
+
+| Design | Flow at 50 bar (L/min) | Span, 50 to 500 bar (L/min) |
+|---|---:|---:|
+| Baseline | 1.06 | 0.38 |
+| FLAT: 9 short chambers | 0.55 | 0.06 |
+| FLOW: 4 wide chambers | 2.07 | 0.92 |
+| **KNEE: 4 wide chambers** | **2.00** | **0.13** |
+
+![Animation of flow against die pressure, from 50 to 500 bar, over the generations of the NSGA-II search, for the baseline twin screw and the three picked designs, FLAT, FLOW and KNEE. By the last generation KNEE stays close to 2 L/min across the range, while the baseline falls from about 1.06 to 0.68 L/min.](/images/projects/michelin-extruder-screws/twin-screw-picks-curves.gif)
+
+*Flow against die pressure for the baseline (grey) and the three picked designs, over the generations of the NSGA-II search. The baseline falls from about 1.06 to 0.68 L/min; KNEE (green) ends at about twice its flow on a much flatter curve.*
+
+**Neural surrogates.** The networks were trained on a simplified, four-chamber version of the twin-screw model, and all three predict feasibility correctly over 99% of the time. The table gives the span (L/min) of the flattest design each method found at or above a required flow.
+
+| Method | Span, flow at least 2.0 L/min | Span, flow at least 2.1 L/min |
+|---|---:|---:|
+| NSGA-II front | **0.13** | no design |
+| MLP | 0.39 | 0.77 |
+| Ladder GNN | 0.40 | 0.85 |
+| Ladder CNN | 0.33 | 0.92 |
+
+At 2.0 L/min, NSGA-II's KNEE stays flatter. At 2.1 L/min, where the front has no design, the networks find one.
+
+## Methods and tools
+
+Dynamic optimisation, evolutionary algorithms (Differential Evolution, NSGA-II), Particle Swarm Optimisation, multi-objective and robust optimisation, surrogate modelling, graph neural networks, CNNs, gradient-based design optimisation, code acceleration. Python, PyTorch, PyTorch Geometric.",,ML for Physical Systems;Optimisation & Control,true,false,true,1,"Research internship, Michelin, Clermont-Ferrand, 2026",completed,,,,
 physics-informed-world-models,Physics-informed world models for control,"World models for control that start from known physics: an ODE core in TD-MPC2, trained with high-fidelity solvers and demonstrated on chemical reactors, fluid flow control, orbital mechanics and aerodynamics.","## In short
 
 I'm building world models for control that start from known physics. I added an ODE core, the equations that describe how a system evolves, to TD-MPC2, a model-based reinforcement learning algorithm. I then train the world model with high-fidelity solvers in place of collected data. The project is ongoing, and I have demonstrated it on four domains: chemical reactors, fluid flow control, orbital mechanics and aerodynamics.
@@ -22,95 +83,189 @@ So far I have demonstrated the method on four domains: chemical reactors, fluid 
 
 ## Methods and tools
 
-Model-based reinforcement learning, world models, TD-MPC2, model predictive control, physics-informed machine learning, ODE models, high-fidelity simulation, optimal control.",,Reinforcement Learning;Physics-Informed ML;Optimisation & Control;ML for Physical Systems,true,true,true,2,Personal research project,ongoing,,
-michelin-extruder-screws,Dynamic optimisation of extruder screws for tyre manufacturing,"50x simulated flow on a single-screw extruder (4 → 208 L/min) and 2x on a twin-screw extruder, found with genetic algorithms after I made the simulators up to 125x faster.","## In short
+Model-based reinforcement learning, world models, TD-MPC2, model predictive control, physics-informed machine learning, ODE models, high-fidelity simulation, optimal control.",,Reinforcement Learning;Physics-Informed ML;Optimisation & Control;ML for Physical Systems,true,true,true,2,Personal research project,ongoing,,,,
+concorde,Concorde: citizen-led community notes,"Community notes against disinformation, shown only when people who usually disagree both find them helpful. Built in three days with a server, web app, Android app and browser extension.","Built in three days at the **Adopt AI Disinformation and Democratic Sovereignty Hackathon (2026)**, Grand Palais, Paris, with three teammates (team LIXIES). **Runner-up and finalist, out of 100 teams.**
 
-In seven months at Michelin, I worked on the dynamic optimisation of extruder screws for tyre manufacturing, on both single-screw and twin-screw extruders. I made the single-screw simulator 125x faster, cutting a design search from over 8 hours to 4 minutes, and used evolutionary algorithms to find a design with 50x simulated flow (4 → 208 L/min). For the twin-screw extruder, I extended the physics model, made it about 30x faster, and used NSGA-II to find a design with 2x the flow and a 3x flatter flow curve. I then trained neural surrogates (GNN, CNN) on 200,000 twin-screw designs for gradient-based design optimisation.
+## In short
 
-## The problem
+Concorde is a citizen-led layer of community notes over the social platforms people already use. A citizen shares a post to Concorde, sees the notes other citizens wrote about it, and rates them. A note is shown only when people who usually disagree both rate it helpful. Reports of the same claim are grouped into stories on a public Watchlist, which tells citizens and public services what is spreading.
 
-An extruder's rotating screws push rubber through a die, and their shape sets how much rubber flows and how hot it gets. Michelin's screws were hand-crafted and tested, and its EXPLORE team asked whether machine learning could optimise them. Physics models already existed, but they were too slow for a large search and gave no usable gradients. There was also no dataset of measured designs.
+![Concorde's animated demo: someone posts a false claim that a minister has banned pain au chocolat; citizens' notes appear next to the post in the browser, on the phone and on the website; two groups who disagree on almost everything both rate one note helpful, so it is shown.](/images/projects/concorde/demo.gif)
 
-## What I did
-
-**Single-screw extruder.** I made the model 125x faster (560.6 ms to 4.5 ms per design) by cutting its main computation from O(N²) to O(N), caching tables and scoring designs in parallel. I described the whole screw as a 401-value design vector, with penalties for overheating above 100 °C and for profiles that could not be manufactured. Starting from 324 engineered designs, I ran Differential Evolution and Particle Swarm Optimisation, then tested the best design on 343 simulated rubbers.
-
-<!-- Figure 1: deck sheet 13, the optimised single screw for the base rubber -->
-
-**Twin-screw extruder.** I extended the model with two further leakage paths and a new chamber-volume calculation (error from about 40% to about 2%), and made it about 30x faster. The flow had to be high and stay flat as die pressure rises from 50 to 500 bar, so I used NSGA-II, a multi-objective genetic algorithm, to map the trade-off.
-
-**Neural surrogates.** I scored 200,000 twin-screw designs with the physics model and trained three networks on them: an MLP, a graph neural network that treats the chambers as nodes and the leak paths as edges, and a CNN. I then optimised designs by gradient descent through the networks.
-
-<!-- Figure 4: deck sheet 29, the ladder GNN -->
-
-## Results
-
-All flows come from the physics models; comparison with machine data is a next step.
-
-- **Single screw:** 50x simulated flow (4 → 208 L/min). At 150 rpm the design overheats on 3.5% of the 343 rubbers; run slower, the same geometry stays under 100 °C on all of them, at a mean of about 132 L/min.
-- **Twin screw:** 2x the flow and 3x lower span than the baseline: a higher, flatter flow curve.
-- **Surrogates:** all three networks predict feasibility correctly over 99% of the time. They found designs at 2.1 L/min, where the NSGA-II front has none; at 2.0 L/min the front's best design stayed flatter.
-
-<!-- Figure 2: deck sheet 12, Differential Evolution against Particle Swarm Optimisation -->
-<!-- Figure 3: deck sheet 24, flow-pressure curves of the three twin-screw picks -->
-
-## Methods and tools
-
-Dynamic optimisation, evolutionary algorithms (Differential Evolution, NSGA-II), Particle Swarm Optimisation, multi-objective and robust optimisation, surrogate modelling, graph neural networks, CNNs, gradient-based design optimisation, code acceleration. Python, PyTorch, PyTorch Geometric.",,ML for Physical Systems;Optimisation & Control,true,false,false,1,"Research internship, Michelin, Clermont-Ferrand, 2026",completed,,
-drone-swarm-rescue,Drone Swarm Rescue Challenge,"Multi-agent control for drone swarms in search and rescue, on real-world use cases from the French Ministry of Defence.",,,Reinforcement Learning;ML for Physical Systems,true,true,false,3,"Team challenge, IP Paris",ongoing,,
-rte-energy-uq,Uncertainty quantification for energy load disaggregation,"In collaboration with RTE and Enerthec, extending NILMFormer on building time-series data for civilian energy applications.",,,Trustworthy AI & Society;ML for Physical Systems,true,true,false,4,"With RTE and Enerthec, École Polytechnique",ongoing,,
-f1-rl,Model-based RL for Formula 1 racing lines,"A lap simulator learned from real F1 telemetry (4% lap-time error on held-out laps), with SAC agents trained in it lapping Monaco within 8% of the real pole time.","## In short
-
-I learned a lap-time simulator from real Formula 1 telemetry and trained reinforcement-learning agents inside it to find the racing line. The simulator's lap-time error is 4% on held-out laps, and the trained agent laps Monaco within 8% of the real pole time.
+*Concorde's demo: a note is shown next to the post once people who usually disagree both find it helpful.*
 
 ## The problem
 
-Finding the fastest line round a circuit is a trajectory-optimisation problem. An agent can't learn it by trial and error on a real car, so it needs a simulator, and a simulator learned from data is only useful if it holds up on laps it has not seen.
+A note that has to win over both sides before it is shown needs to know which side each rater is on, and a person's political leaning is exactly the data they should not have to hand over. Concorde's design would compute each person's leaning on their own phone and never send it anywhere; the privacy simulation below tests whether that can work.
 
 ## What I did
 
-- Built the simulator from FastF1 telemetry. A five-network ensemble predicts the car's forward acceleration from speed, throttle, brake and lateral acceleration; cornering is capped by a grip limit fitted to the data; the track is the corridor real drivers used.
-- Trained Soft Actor-Critic agents (Stable-Baselines3) in the simulator over three seeds, and compared them with a classical lap-time optimiser running on the same physics.
-- Validated the simulator on held-out drivers, tested the policy against each member of the ensemble, and checked for states outside the training data.
-- Also ran other reinforcement-learning algorithms and other circuits.
+- Led the ideation and the pitch.
+- Built the server (FastAPI and SQLite): it matches a shared link or text to a story, counts reports, serves notes, applies the agreement rule and flags fast-spreading stories as high risk.
+- Built the Watchlist and the web app, and integrated the team's parts: an Android app, a browser extension for Instagram and Facebook, an iPhone share page, story matching, and a privacy simulation. Every client talks to the same JSON API, so a note written on the website shows up on the phone and in the extension.
+
+![The Watchlist page: counts of high-risk and elevated stories and of recent reports, a search box, and a card for each spreading story showing its risk level, how fast it is spreading and whether it has a note yet.](/images/projects/concorde/watchlist.png)
+
+*The Watchlist: reports of the same claim grouped into stories, with fast-spreading ones flagged. All content shown is invented.*
+
+## How it works
+
+- **Agreement rule:** a note is shown when at least 60% of each side found it helpful.
+- **Story matching:** posts carrying the same claim are grouped with VIGINUM's D3lta method and MiniLM sentence embeddings.
+- **Privacy:** the browser extension downloads the list of noted posts and matches locally, so the server never learns what a person reads. A simulation tests computing the bridging model by passing a token between users, with noise added to each contribution (after Cyffers and Bellet, 2022).
 
 ## Results
 
-- **Simulator:** 4% lap-time error on held-out laps, measured at Monza.
-- **Agent:** within 8% of the real pole time at Monaco, and about 8% off pole at Monza.
-- The classical optimiser is faster than the agent in the same simulator.
+The privacy simulation asks whether noisy, decentralised training makes the same show-or-hide decision for each note as exact training. On generated ratings, with 10,000 users and a privacy budget of ε = 1 against one curious user, the decentralised training keeps 10 of the 14 notes that exact training shows and wrongly shows none; from 20,000 users it keeps nearly all of them. The simulation's own notes warn that its figures at these sizes are optimistic. With a few thousand users or fewer, a strong privacy guarantee and accurate decisions do not hold together.
+
+![Three log-scale plots against the number of users, from 50 to 100,000, at a fixed privacy level: the noise needed per contribution, how often the noisy model's decisions match exact training, and the error of the summed ratings. Noise and error fall as users grow, and agreement rises towards 100% at the largest sizes.](/images/projects/concorde/privacy-sweep.png)
+
+*The privacy simulation at a fixed privacy level (ε = 1), as the number of users grows. Middle: how often noisy, decentralised training (red) makes the same decision as exact training.*
+
+All content in the demo app is invented or generated, and in the deployed version the server still sees individual ratings: the private counting exists only in the simulation.
 
 ## Methods and tools
 
-Reinforcement learning, Soft Actor-Critic, learned dynamics models, deep ensembles, simulator validation, trajectory optimisation. Python, FastF1, Stable-Baselines3.",,Reinforcement Learning;ML for Physical Systems,true,true,false,5,"Personal project, 2026",completed,,
-visualearn,VisuaLearn,"A Python library for teaching machine learning: it turns a dataset or a scikit-learn model into one annotated, captioned figure that shows what the model is doing.","## In short
+Disinformation, community notes, bridging-based ranking, differential privacy, decentralised learning, sentence embeddings, claim matching. Python, FastAPI, SQLite, Vercel, browser extension, Android.",https://github.com/madhav-gupta-ai/Concorde,Trustworthy AI & Society;Software & Tools,true,true,false,5,"Adopt AI Hackathon 2026, Grand Palais, Paris",completed,,https://concorde-app.vercel.app,/images/projects/concorde/card.jpg,"Runner-up, 2nd place"
+f1-rl,Reinforcement learning for Formula 1 racing lines,"A lap simulator learned from F1 qualifying telemetry on four circuits, used to compare SAC and PPO agents with a model-predictive controller against the real pole lap.","## In short
 
-VisuaLearn is a Python library to help visualise and teach basic machine learning. It draws what a scikit-learn model is doing: each function takes a dataset or a model and returns one annotated matplotlib figure, with a plain-English caption saying what to look for.
+I learned a lap simulator from real Formula 1 qualifying telemetry and use it to compare reinforcement-learning agents (SAC and PPO) with a model-predictive controller at driving fast laps of Monza, Silverstone, Spa-Francorchamps and Suzuka. Every lap is measured against the real pole lap replayed through the same simulator, so the simulator's own bias affects both sides of the comparison equally. So far the model-predictive controller laps within 0.8% of the replayed pole lap at Monza, Silverstone and Suzuka; the reinforcement-learning runs are still in progress.
 
-## Why
+![Two maps of the Monza circuit. Left: the real pole lap replayed through the simulator, coloured by speed, 79.39 s. Right: the model-predictive controller's lap, 79.93 s, coloured by where it is faster or slower than the pole lap.](/images/projects/f1-rl/racing-line-monza.png)
 
-A score tells a student how well a model did, not what it learned. A picture of the decision boundary, or of a learning curve that has started to overfit, shows it directly.
+*Monza: the replayed pole lap (left, 79.39 s) and the model-predictive controller's lap (right, 79.93 s), coloured by where it gains or loses speed.*
 
-## What it does
+## The problem
 
-- 17 functions across the workflow: exploring data, comparing models, watching training, tuning and evaluation.
-- Decision boundaries with misclassified points circled, learning curves with a verdict on overfitting, a decision tree drawn as a flowchart, ROC curves and cross-validated model comparisons.
-- Data with more than two features goes through PCA before it is drawn, and the caption says so.
-- Three animations: a decision boundary forming epoch by epoch, gradient descent across a loss surface, and k-means converging.
+Finding the fastest way round a circuit is a trajectory-optimisation problem, and an agent cannot learn it by trial and error on a real car. A simulator learned from data is only useful if it holds up on laps it has not seen, and if a controller cannot win by exploiting its mistakes.
 
-## Testing
+## What I did
 
-27 smoke tests cover every public function and pass on Python 3.8 and 3.10. MIT licence.
+- **Data:** qualifying laps from FastF1, 72 to 327 per circuit (Monza and Silverstone 2022–2025, Spa and Suzuka 2022).
+- **Track model:** a corridor around the pole lap's path, a speed-dependent grip limit measured from the data, and a speed envelope from the fastest real lap. The envelope matters: GPS smoothing softens chicanes, and without it the controller took Monza's Roggia chicane at 247 km/h, where real cars do about 90.
+- **Dynamics:** an ensemble of five neural networks predicts the car's forward acceleration, validated on laps by drivers held out of training.
+- **Controllers:** SAC and PPO agents (Stable-Baselines3) trained in the simulator, and an MPPI model-predictive controller that plans with it. Each lap is also driven in every ensemble member, to catch a controller that exploits one model's errors.
+
+## Results
+
+- **Simulator:** each real pole lap, replayed through it, lands within 0.6 s of its real time. Laps by held-out drivers are off by 3 to 5 s, which is why every controller is compared with the replayed pole lap rather than the stopwatch.
+- **Model-predictive control (preliminary):** within 0.8% of the replayed pole lap at Monza, Silverstone and Suzuka; no valid lap yet at Spa.
+- The full grid of SAC and PPO runs (four circuits, three seeds each) is still in progress; their results will go here when it is done.
+
+![Chart of lap time relative to the replayed pole lap at Monza, Silverstone, Spa-Francorchamps and Suzuka, with one dot per seed for SAC, PPO and the model-predictive controller and a grey line for a lower bound.](/images/projects/f1-rl/lap-times.png)
+
+*Lap time against the replayed pole lap, per circuit and controller (completed laps only).*
 
 ## Methods and tools
 
-Python, scikit-learn, matplotlib, NumPy, PCA, data visualisation.",,Software & Tools,true,false,false,6,"Personal project, 2026",completed,,
-nasa-turbofan,NASA turbofan predictive maintenance,Failure prediction for turbofan engines from NASA's C-MAPSS run-to-failure sensor data.,,,ML for Physical Systems,true,false,false,7,"Hi! Paris Data Boot Camp and hackathon, IP Paris and HEC",completed,,
+Reinforcement learning, SAC, PPO, model-predictive control (MPPI), learned dynamics models, deep ensembles, simulator validation, trajectory optimisation. Python, PyTorch, FastF1, Gymnasium, Stable-Baselines3.",https://github.com/madhav-gupta-ai/F1RL,Reinforcement Learning;ML for Physical Systems;Optimisation & Control,true,false,false,7,"Personal project, 2026",ongoing,,,/images/projects/f1-rl/card.jpg,
+autonomous-parking,Autonomous parking with model-based and model-free RL,"A learned dynamics model with Cross-Entropy Method planning, compared with DQN, DDPG, SAC and TQC agents on a goal-conditioned parking task.","Course project for **CSC_52081 Reinforcement Learning and Autonomous Agents (2026)** at **École Polytechnique**, with three classmates.
+
+## In short
+
+A car starts at a random spot in a parking lot and has to drive into a chosen space, facing the right way, by controlling acceleration and steering. We trained and compared six kinds of agent on this task. My part was the model-based agent: a learned model of the car's dynamics, with model-predictive control that plans through it. Learning from only 10,000 random transitions, it parked 35% of the time, far ahead of every agent without Hindsight Experience Replay, though behind the agents that used it.
+
+![Top-down view of the parking lot: a car driven by random actions drifts around without reaching a space.](/images/projects/autonomous-parking/random.gif)
+![The same parking lot: the car, now driven by planning through the learned model, steers towards its target space.](/images/projects/autonomous-parking/planned.gif)
+
+*First, random actions; second, planning with the learned dynamics model.*
+
+## The problem
+
+Parking needs precise, continuous control and gives almost no reward until the car is in the space. Model-free agents need a lot of experience to learn it. A model-based agent can instead learn how the car moves and plan with that model.
+
+## What I did
+
+- Trained a dynamics model in PyTorch, structured as ẋ = A(x, u)x + B(x, u)u, on 10,000 random transitions, with absolute position masked out so the model is the same everywhere in the lot.
+- Planned with the Cross-Entropy Method at every step (horizon 8, 300 sampled action sequences, 7 iterations), executing only the first action before replanning: receding-horizon model-predictive control.
+
+![Plot of car trajectories predicted by the learned dynamics model: from the same starting box, three pairs of paths curve left, go straight and curve right.](/images/projects/autonomous-parking/predicted-trajectories.png)
+
+*Trajectories predicted by the learned dynamics model for different action sequences from the same start.*
+
+## Results
+
+| Method | Parking success |
+|---|---:|
+| DQN, DQN 2015, Double DQN | 2–4% |
+| DDPG | 2% |
+| Model-based CEM planning | 35% |
+| SAC + HER | 91% |
+| TQC + HER | 98% |
+| DDPG + HER | 99% |
+
+The agents with Hindsight Experience Replay park almost every time, but learn from many more interactions than the planner's 10,000 random transitions. Each method was trained once with a single seed.
+
+## Methods and tools
+
+Model-based reinforcement learning, learned dynamics models, model-predictive control, Cross-Entropy Method, goal-conditioned RL, Hindsight Experience Replay, DQN, DDPG, SAC, TQC. Python, PyTorch, Stable-Baselines3, highway-env.",https://github.com/madhav-gupta-ai/RL-for-Autonomous-Parking,Reinforcement Learning;Optimisation & Control,true,true,false,4,"Course project, École Polytechnique, 2026",completed,https://github.com/madhav-gupta-ai/RL-for-Autonomous-Parking/blob/main/report/report.pdf,,/images/projects/autonomous-parking/card.jpg,
+drone-swarm-rescue,Drone Swarm Rescue Challenge,"Multi-agent RL for a ten-drone search-and-rescue swarm facing GPS loss, radio loss and kill zones, on use cases from the French Ministry of Defence.","## In short
+
+The Drone Swarm Rescue Challenge is run by IP Paris's defence and security centre (CIEDS) with AMIAD, the French defence AI agency, on use cases from the French Ministry of Defence. Each team writes the controller for a swarm of 10 autonomous drones that must explore an unknown map, find wounded people, carry them to a rescue centre and return to base. Everything runs in simulation. My team is competing in the 2026-27 edition, which ends in March 2027.
+
+![Top-down simulation of a drone swarm leaving its base, spreading through the rooms and corridors of a building, and carrying people it finds back to the rescue area.](/images/projects/drone-swarm-rescue/swarm.gif)
+
+*A simulation run of the team's swarm on the 2025-26 final map, with GPS off, sped up three times.*
+
+## The problem
+
+Each drone runs its own controller and senses the world only through noisy instruments: lidar, a semantic sensor, GPS, compass and odometer. Drones can talk only to neighbours within a short range, with no relaying. Hidden zones switch off GPS or the radio, or destroy a drone outright, and walls can disappear mid-mission. The swarm has to keep finding and rescuing people as all of this goes wrong.
+
+## Our approach
+
+- Multi-agent reinforcement learning for the drones' policies.
+- Model-based learning, with a model of how a drone moves.
+- Decentralised graph neural networks for communication between drones.
+- All of it designed for GPS loss, radio loss and kill zones.
+
+The challenge is still running, so there are no results to report yet.
+
+## Methods and tools
+
+Multi-agent reinforcement learning, model-based learning, graph neural networks, decentralised control, swarm robotics, search and rescue, simulation. Python.",,Reinforcement Learning;ML for Physical Systems,true,true,false,3,"Team challenge, IP Paris and the French Ministry of Defence, 2026-27",ongoing,,,/images/projects/drone-swarm-rescue/card.jpg,
+rte-energy-uq,Uncertainty quantification for energy load disaggregation,"In collaboration with RTE and Enerthec, extending NILMFormer on building time-series data for civilian energy applications.",,,Trustworthy AI & Society;ML for Physical Systems,true,false,false,8,"With RTE and Enerthec, École Polytechnique",ongoing,,,,
+safe-interruptibility,Safe interruptibility for independent learners,"Cars that learn independently to cross an intersection, and what happens when they can be stopped: crash prediction from each car's own Q-table, and a theory of hidden interruptions.","Course project for **APM_53453_EP Fundamentals of Alignment, Security and Robustness for AI (2026)** at **École Polytechnique**, with three classmates. I came up with the idea and designed the model and the environment.
+
+## In short
+
+A human must be able to interrupt a learning agent, as when a driver takes over from an autonomous car. But an agent that learns from its interruptions can learn to avoid or exploit them. With several agents learning side by side, each one can learn its teammates' interruptions as if they were part of the world. Earlier work fixes this with a signal that tells every agent when an interruption happened. We studied the case without that signal. After training, five cars sharing an intersection crossed without a crash in 84% of new layouts, and braking a car to a stop to interrupt it made crashes more frequent, not less.
+
+![A grid of two crossing one-lane roads with five numbered cars taking random actions before training.](/images/projects/safe-interruptibility/random-actions.gif)
+![The same intersection after 300,000 training episodes: the five cars take turns through the crossing and all reach the end of their roads.](/images/projects/safe-interruptibility/trained.gif)
+
+*First, before training, with random actions; second, after 300,000 training episodes.*
+
+## The setting
+
+Two one-lane roads cross in a single cell, and five cars enter at random times. Every car is an independent learner with its own Q-table and nothing shared, and it has to reach the end of its road without hitting the others. Because the cars are identical, each one can use its own policy as a model of the others.
+
+## What we did
+
+- **Failure prediction:** each car estimates the crash probability of each of its actions from its own Q-table, and is interrupted (it brakes until it stops) when a crash is likely, or, in a second scenario, when it drives fast.
+- **Theory:** from the same self-model we derived a detector of a teammate's hidden interruption, and a weighted Q-learning update that is unbiased on average when the model is exact, with a bound on its bias otherwise. Simply deleting suspected interruptions introduces a bias of its own.
+- **Scaling up:** each car can also learn with its own small neural network (DQN), on the one-lane crossing or on a larger two-lane one.
+
+## Results
+
+- After 300,000 training episodes (one seed), the five cars cross without any crash in 84% of new random layouts, against 1.5% before training.
+- Interrupting a car by braking it to a stop made crashes more frequent: a stopped car blocks the intersection, and a car braking at full speed is hit from behind.
+
+![The intersection with self-interruption switched on: a car outlined in yellow brakes until it stops, and a red outline marks a crash.](/images/projects/safe-interruptibility/self-interruption.gif)
+
+*Self-interruption: a car brakes to a stop when its own Q-table predicts a crash (yellow outline); red marks a crash.*
+
+## Methods and tools
+
+AI safety, safe interruptibility, multi-agent reinforcement learning, independent Q-learning, DQN, failure prediction, Bayesian detection. Python, PyTorch.",,Reinforcement Learning;Trustworthy AI & Society,true,true,false,6,"Course project, École Polytechnique, 2026",completed,,,/images/projects/safe-interruptibility/card.jpg,
 dissonance,Dissonance: where parliaments and the public diverge,"An interactive map comparing parliamentary votes with public opinion, and the tone of debate with public discussion. Built by a team of five from École Polytechnique, HEC Paris and ENSAE.","Built at the **Hi!ckathon 2026** of **Hi! Paris**, the AI centre of IP Paris and HEC Paris, on the theme of AI and democracy, in a team of five from École Polytechnique, HEC Paris and ENSAE.
 
 ## In short
 
 Citizens can see how parliament votes, but not easily whether those votes, or the tone of the debate, match what the public thinks. [Dissonance](https://dissonance-two.vercel.app) is an interactive map of where parliaments and the public align or diverge, across countries and policy topics.
+
+![The Dissonance map of Europe in its alignment view for Digital & AI, marked as simulated demo data: about thirty countries shaded from green to red, each labelled with a score, beside a summary box comparing how much people ask for the issue with how much parliament talks about it.](/images/projects/dissonance/alignment-map.png)
+
+*The Dissonance map in its alignment view, for Digital & AI. This issue uses simulated demo data, as the app marks; immigration is the issue with real data.*
 
 ## What it shows
 
@@ -118,6 +273,10 @@ Citizens can see how parliament votes, but not easily whether those votes, or th
 - The emotional tone of parliamentary debate against that of public discussion, shown as full distributions, because similar averages can hide very different ways of expressing emotion.
 
 We piloted it on selected 2025 immigration votes in France, Italy and the UK. In the UK and France, public comments were far more negative than parliamentary speech: about 69% of UK and 67% of French comments scored below 0.4 on emotional tone, against roughly 25% of parliamentary excerpts.
+
+![Four steps from the Dissonance method page: two voices, what parliament says and what people say; measure, scoring both sides the same way; compare, one gap per country and issue from 0 to 1; and use, a map for citizens and a one-page report for companies.](/images/projects/dissonance/method-steps.png)
+
+*How Dissonance works, in four steps, from its method page.*
 
 ## Who it is for
 
@@ -130,31 +289,16 @@ The hackathon's separate prediction task asked for the emotional tone and intens
 ## Links
 
 - [Dissonance, the live site](https://dissonance-two.vercel.app) and [how it works](https://dissonance-two.vercel.app/method.html)
-- [Code for the prediction task](https://github.com/madhav-gupta-ai/political-speech-analysis)",https://github.com/madhav-gupta-ai/political-speech-analysis,Trustworthy AI & Society;NLP,true,false,false,8,"Hi!ckathon 2026, Hi! Paris (IP Paris and HEC Paris)",completed,,https://dissonance-two.vercel.app
-protein-ion-channels,Protein ion-channel classification,"Classifying ion-channel proteins from their sequences with ESM-2 and ProtBERT embeddings, reaching a best accuracy of 97.26%. My part was model development and experimentation.","## In short
-
-A team project that classifies ion-channel proteins from their amino-acid sequences, using embeddings from two protein language models, ESM-2 and ProtBERT. The best model reached 97.26% accuracy. My part was model development and experimentation.
-
-## The problem
-
-Ion channels are proteins that let ions cross cell membranes, and they matter in medicine and drug discovery. The task is to classify them from the amino-acid sequence alone, without lab measurements of their structure or function.
-
-## What I did
-
-I developed the classification models and ran the experiments. They build on ESM-2 and ProtBERT, protein language models that turn each sequence into a vector learned from very large collections of known proteins, so the classifier starts from a rich description of the sequence rather than from hand-built features.
-
-## Results
-
-A best accuracy of 97.26%, ahead of traditional feature-extraction methods.
-
-## Methods and tools
-
-Protein language models, ESM-2, ProtBERT, sequence embeddings, transfer learning, classification.",,Health & Biomedicine,true,false,false,9,Team project,completed,,
+- [Code for the prediction task](https://github.com/madhav-gupta-ai/political-speech-analysis)",https://github.com/madhav-gupta-ai/political-speech-analysis,Trustworthy AI & Society;NLP,true,false,false,10,"Hi!ckathon 2026, Hi! Paris (IP Paris and HEC Paris)",completed,,https://dissonance-two.vercel.app,/images/projects/dissonance/card.jpg,
 iris-hud,IRIS HUD: live open-set face recognition,"A smart-glasses-style display over a live webcam stream: it names known people and flags strangers, and adds emotions, live subtitles and object labels.","Course project for **CSC_51073 Image Analysis and Computer Vision (2025)** at **École Polytechnique**, with one classmate.
 
 ## In short
 
 IRIS HUD is a heads-up display, in the style of smart glasses, that runs over a live webcam stream. It recognises the people it has been taught, labels everyone else as a stranger, and adds their emotion, live subtitles of what is being said, and the objects in view. We built it together, and its core is an open-set face recogniser trained with contrastive learning.
+
+<video controls muted playsinline preload=""metadata"" width=""480"" height=""848"" poster=""/images/projects/iris-hud/demo-poster.jpg"" src=""/images/projects/iris-hud/demo.mp4"" aria-label=""IRIS HUD demo: the display names a person it has learned, shows her emotion, subtitles what she says, and boxes the bottle she looks at.""></video>
+
+*The live HUD: it names a person it has learned, reads her emotion, subtitles her speech and boxes the object she looks at.*
 
 ## Face recognition
 
@@ -175,7 +319,69 @@ Averaged over five runs, our model recognised faces with 92.1% accuracy and a ma
 
 ## Methods and tools
 
-Computer vision, open-set face recognition, contrastive learning, Siamese networks, FaceNet, RetinaFace, YOLOv8, object detection, gaze estimation, emotion recognition, speech-to-text, real-time inference, Optuna.",https://github.com/laiba12345/Smart-Glasses-Attention-Perception-System,Computer Vision,true,true,false,10,"Course project, École Polytechnique, 2025",completed,,
+Computer vision, open-set face recognition, contrastive learning, Siamese networks, FaceNet, RetinaFace, YOLOv8, object detection, gaze estimation, emotion recognition, speech-to-text, real-time inference, Optuna.",https://github.com/madhav-gupta-ai/IRIS-HUD,Computer Vision,true,false,false,13,"Course project, École Polytechnique, 2025",completed,,,,
+rlvr-reproduction,Does RL make LLMs reason better? A reproduction,"A reproduction of ""Limit of RLVR"" (NeurIPS 2025 oral) from 73,000 graded solutions: reinforcement learning sharpens a model's first answer but narrows what it can solve at all.","Course project for **CSC_53432_EP Large Language Models (2026)** at **École Polytechnique**, with two classmates.
+
+## In short
+
+Yue et al. (""Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?"", NeurIPS 2025 oral) argue that reinforcement learning with verifiable rewards (RLVR) makes a model more likely to get a problem right on the first try, but narrows the set of problems it can solve at all, so that the base model overtakes it when both get many attempts. We tested that claim from scratch with the authors' own evaluation code, and on both benchmarks it held.
+
+![Line chart of pass@k on AIME24 for Qwen2.5-7B and its RL-trained version (SimpleRL-Zoo), for k from 1 to 512 attempts: the RL model is ahead at small k, the curves cross near k = 64, and the base model is ahead after that.](/images/projects/rlvr-reproduction/aime24-passk.png)
+
+*AIME24, up to 512 attempts per problem: the RL-trained model leads with few attempts, and the base model overtakes it with many.*
+
+## What we did
+
+- Sampled about 73,000 graded solutions from three pairs of 7-billion-parameter Qwen2.5 models (base against RL-trained, and base against distilled) on the AIME24 and AMC23 maths benchmarks, up to 512 attempts per problem.
+- Ran the sampling with vLLM across four lab GPU servers, about 55 GPU-hours, and committed every sample so each number can be recomputed on a CPU.
+- Rebuilt four of the paper's figures, and added four experiments of our own: majority voting and answer diversity, accuracy per generated token, a floor for lucky guessing, and a test on a distilled model.
+
+## Results
+
+- **The central claim held:** on both benchmarks, the RL-trained model leads at one attempt and the base model overtakes it with enough attempts (on AIME24 at 512 attempts, the base model solves 66.7% of problems against the RL model's 63.3%).
+- Three independent measurements point to the same mechanism: which problems get solved, how varied the final answers are, and how natural the base model finds the RL model's text.
+- One figure did not reproduce at our budget and settings (the Qwen2.5-Math-7B pair), and we report why.
+- Large-k success is not guessing: answering in 16 tokens without reasoning reaches 13% on AIME24, against 67% with reasoning.
+
+## Methods and tools
+
+Reinforcement learning with verifiable rewards, LLM reasoning, reproduction study, pass@k evaluation, perplexity. Python, vLLM, Qwen2.5, GPU servers.",https://github.com/madhav-gupta-ai/Limit-of-RLVR-Reproduction,Reinforcement Learning;NLP,true,false,false,11,"Course project, École Polytechnique, 2026",completed,,,,
+visualearn,VisuaLearn,"A Python library for teaching machine learning: it turns a dataset or a scikit-learn model into one annotated, captioned figure that shows what the model is doing.","## In short
+
+VisuaLearn is a Python library to help visualise and teach basic machine learning. It draws what a scikit-learn model is doing: each function takes a dataset or a model and returns one annotated matplotlib figure, with a plain-English caption saying what to look for.
+
+## Why
+
+A score tells a student how well a model did, not what it learned. A picture of the decision boundary, or of a learning curve that has started to overfit, shows it directly.
+
+## What it does
+
+- 17 functions across the workflow: exploring data, comparing models, watching training, tuning and evaluation.
+- Decision boundaries with misclassified points circled, learning curves with a verdict on overfitting, a decision tree drawn as a flowchart, ROC curves and cross-validated model comparisons.
+- Data with more than two features goes through PCA before it is drawn, and the caption says so.
+- Three animations: a decision boundary forming epoch by epoch, gradient descent across a loss surface, and k-means converging.
+
+![Four decision boundaries on the same two-class dataset: logistic regression (88.3% accuracy), a decision tree (94.6%), k-nearest neighbours (95.0%) and an RBF SVM (95.0%).](/images/projects/visualearn/compare-boundaries.png)
+
+*One dataset, four models: straight lines, axis-aligned boxes and smooth curves.*
+
+![A small neural network's decision boundary bending around two interleaved classes, epoch by epoch, reaching 93.3% accuracy at epoch 24.](/images/projects/visualearn/watch-it-learn.gif)
+![k-means on three clusters: the centroids move at each iteration until they converge at iteration 8.](/images/projects/visualearn/kmeans.gif)
+
+*Two of the animations: first, a neural network learning its boundary; second, k-means converging.*
+
+## Testing
+
+36 tests cover all 17 public functions and their edge cases, and pass on Python 3.10 and 3.12. MIT licence.
+
+## A lesson from the animations
+
+At scikit-learn's default learning rate, a small neural network trained one epoch per frame sits at 50% accuracy for all 24 frames: a flat block of colour that never moves. At a higher rate the same network climbs from 85% to 93% and the boundary bends around the data. The animation makes a bad default obvious in a way a final score does not.
+
+## Methods and tools
+
+Python, scikit-learn, matplotlib, NumPy, PCA, data visualisation.",https://github.com/madhav-gupta-ai/VisuaLearn,Software & Tools,true,false,false,15,"Personal project, 2026",completed,,,/images/projects/visualearn/card.jpg,
+nasa-turbofan,NASA turbofan predictive maintenance,Failure prediction for turbofan engines from NASA's C-MAPSS run-to-failure sensor data.,,,ML for Physical Systems,true,false,false,9,"Hi! Paris Data Boot Camp and hackathon, IP Paris and HEC",completed,,,,
 actor-embedded-fqi,Actor-embedded fitted Q-iteration,"A review of fitted Q-iteration for power-system control, and a proposed variant that uses an actor network to avoid a costly search over actions. Theory only.","Course project for **CSC_52073_EP Optimisation and Responsible AI (2026)** at **École Polytechnique**, with one classmate.
 
 ## In short
@@ -192,8 +398,8 @@ An actor network learns to propose the best action from the current Q-function, 
 
 ## Methods and tools
 
-Batch reinforcement learning, fitted Q-iteration, approximate dynamic programming, actor-critic methods, power-system control.",,Reinforcement Learning;Optimisation & Control,true,false,false,11,"Course project, École Polytechnique, 2026",completed,,
-end-frame-video-diffusion,Generating the past: end-frame video diffusion,Fine-tuning a video diffusion model to generate the events that lead up to a given last frame; an exploratory proof of concept with qualitative results.,"Course project for **Multimodal Generative AI (2026)** at **École Polytechnique**, with one classmate.
+Batch reinforcement learning, fitted Q-iteration, approximate dynamic programming, actor-critic methods, power-system control.",,Reinforcement Learning;Optimisation & Control,true,false,false,12,"Course project, École Polytechnique, 2026",completed,,,,
+end-frame-video-diffusion,Generating the past: end-frame video diffusion,Fine-tuning a video diffusion model to generate the events that lead up to a given last frame; an exploratory proof of concept with qualitative results.,"Course project for **CSC_52002_EP Multimodal Generative AI (2026)** at **École Polytechnique**, with one classmate.
 
 ## In short
 
@@ -205,16 +411,24 @@ A model trained on ordinary video learns the arrow of time: objects fall, glass 
 
 ## What we did
 
-- Fine-tuned the LTX-Video diffusion model with LoRA (rank 32) on about 12,800 clips from the Something-Something dataset: six gravity-related classes, with time-reversed copies.
+- Fine-tuned LTX-Video (2 billion parameters) with LoRA (rank 32) on 6,387 clips of dropped and falling objects from Something-Something v2, plus a time-reversed copy of each (12,774 in all). A <REV> tag in the prompt asks for reverse generation, so the same model still generates forwards without it.
 - Trained on a single 20 GB GPU.
 
 ## Results
 
 Three demonstration videos show the model generating, in reverse order, events that end at a given frame. There is no quantitative evaluation.
 
+![Three frames: rags lying in an orange bowl, then two later generated frames in which the rags come back out of the bowl.](/images/projects/end-frame-video-diffusion/reverse-rags.jpg)
+
+![Three frames: a phone charger in an orange bowl, then two later generated frames in which a hand lifts the charger back out.](/images/projects/end-frame-video-diffusion/reverse-charger.jpg)
+
+![Three frames: a bottle lying on a dark blue surface, then two later generated frames in which it rises out of view.](/images/projects/end-frame-video-diffusion/reverse-bottle.jpg)
+
+*Each row: the given end frame (left) and two later frames of the generated reverse video. The rags and the charger come back out of the bowl, and the bottle rises.*
+
 ## Methods and tools
 
-Video diffusion, LoRA fine-tuning, image-to-video generation, generative AI.",,Computer Vision,true,false,false,12,"Course project, École Polytechnique, 2026",completed,,
+Video diffusion, LoRA fine-tuning, image-to-video generation, generative AI.",https://github.com/madhav-gupta-ai/Generating-the-Past,Computer Vision,true,false,false,14,"Course project, École Polytechnique, 2026",completed,https://github.com/madhav-gupta-ai/Generating-the-Past/blob/main/docs/report.pdf,,/images/projects/end-frame-video-diffusion/card.jpg,
 decentralised-privacy,Decentralised privacy in trust-based clusters,"Two protocols for differential privacy in decentralised learning when users trust their own cluster, with analytical bounds on noise and privacy loss. Theory only.","Course project for **Emerging Topics in Machine Learning (2025)** at **École Polytechnique**, with three classmates.
 
 ## In short
@@ -238,7 +452,26 @@ Analytical bounds on noise and privacy loss for both protocols. For the same pri
 
 ## Methods and tools
 
-Differential privacy, network differential privacy, decentralised and federated learning, privacy amplification, random walks.",,Trustworthy AI & Society,true,false,false,13,"Course project, École Polytechnique, 2025",completed,,
+Differential privacy, network differential privacy, decentralised and federated learning, privacy amplification, random walks.",,Trustworthy AI & Society,true,false,false,16,"Course project, École Polytechnique, 2025",completed,,,,
+protein-ion-channels,Protein ion-channel classification,"Classifying ion-channel proteins from their sequences with ESM-2 and ProtBERT embeddings, reaching a best accuracy of 97.26%. My part was model development and experimentation.","## In short
+
+A team project that classifies ion-channel proteins from their amino-acid sequences, using embeddings from two protein language models, ESM-2 and ProtBERT. The best model reached 97.26% accuracy. My part was model development and experimentation.
+
+## The problem
+
+Ion channels are proteins that let ions cross cell membranes, and they matter in medicine and drug discovery. The task is to classify them from the amino-acid sequence alone, without lab measurements of their structure or function.
+
+## What I did
+
+I developed the classification models and ran the experiments. They build on ESM-2 and ProtBERT, protein language models that turn each sequence into a vector learned from very large collections of known proteins, so the classifier starts from a rich description of the sequence rather than from hand-built features.
+
+## Results
+
+A best accuracy of 97.26%, ahead of traditional feature-extraction methods.
+
+## Methods and tools
+
+Protein language models, ESM-2, ProtBERT, sequence embeddings, transfer learning, classification.",,Health & Biomedicine,true,false,false,19,Team project,completed,,,,
 polarised-perspectives,Polarised Perspectives,"An agent-based simulation of rival political WhatsApp campaigns on a network of 200 citizens, testing which campaign lever matters most; persuasiveness came out strongest.","Course project for **MATH231 Modeling for Social Sciences (2024)** at **FLAME University, Pune**, taught by **Professor Santosh Kudtarkar**. The full write-up is on my [writing page](/blog/polarised-perspectives/).
 
 ## In short
@@ -261,7 +494,7 @@ A more persuasive message converted the entire population in 8 time steps, again
 
 ## Methods and tools
 
-Agent-based modelling, network science, opinion dynamics, simulation, Bayesian optimisation (Optuna). Python, NetworkX.",https://github.com/madhav-gupta-ai/Polarised-Perspectives,Trustworthy AI & Society,true,false,false,14,"Course project, FLAME University, 2024",completed,,/blog/polarised-perspectives/
+Agent-based modelling, network science, opinion dynamics, simulation, Bayesian optimisation (Optuna). Python, NetworkX.",https://github.com/madhav-gupta-ai/Polarised-Perspectives,Trustworthy AI & Society,true,false,false,17,"Course project, FLAME University, 2024",completed,,/blog/polarised-perspectives/,,
 zero-shot-clinical-notes,Zero-shot clinical note scoring,"Scoring clinical patient notes against an exam rubric with no model training: a biomedical QA model finds the evidence and sentence embeddings check it. Accuracy 0.62, F1 0.68.","Course project for **DTSC422 Natural Language Processing (2024)** at **FLAME University, Pune**, taught by **Professor Harish Karnick**.
 
 ## In short
@@ -284,7 +517,7 @@ Accuracy 0.62 and F1 0.68 on feature classification. Precision was much higher t
 
 ## Methods and tools
 
-Clinical NLP, zero-shot learning, extractive question answering, BioBERT, sentence embeddings, Python, Hugging Face Transformers.",https://github.com/madhav-gupta-ai/Score-Clinical-Patient-Notes,NLP;Health & Biomedicine,true,false,false,15,"Course project, FLAME University, 2024",completed,,
+Clinical NLP, zero-shot learning, extractive question answering, BioBERT, sentence embeddings, Python, Hugging Face Transformers.",https://github.com/madhav-gupta-ai/Score-Clinical-Patient-Notes,NLP;Health & Biomedicine,true,false,false,18,"Course project, FLAME University, 2024",completed,,,,
 ai-movie-dubbing,AI movie dubbing,"A pipeline to subtitle films and dub them into English in the original actors' voices. My part was voice extraction; its noise classifier reached 73.95% accuracy, up from 69.30%.","Course project for **CSIT431 Advanced Machine Learning (2023)** at **FLAME University, Pune**, taught by **Professor Santosh Kudtarkar**.
 
 ## In short
@@ -309,7 +542,7 @@ The noise classifier's test accuracy rose from 69.30% to 73.95% after a redesign
 
 ## Methods and tools
 
-Speech and audio ML, noise classification, spectral gating, source separation, speech recognition, voice cloning, text-to-speech. Python, Spleeter, Whisper, Tortoise TTS, Tacotron 2.",https://github.com/madhav-gupta-ai/voice-extractor,NLP,true,false,false,16,"Course project, FLAME University, 2023",completed,,
+Speech and audio ML, noise classification, spectral gating, source separation, speech recognition, voice cloning, text-to-speech. Python, Spleeter, Whisper, Tortoise TTS, Tacotron 2.",https://github.com/madhav-gupta-ai/voice-extractor,NLP,true,false,false,20,"Course project, FLAME University, 2023",completed,,,,
 matrix-cipher,matrix-cipher,"A from-scratch, four-layer matrix cipher for text and files that detects tampering; pure Python, packaged as a library and a command-line tool.","Course project for **CSIT303 Fundamentals of Computer Security (2022)** at **FLAME University, Pune**.
 
 ## In short
@@ -331,7 +564,7 @@ Pure Python with no dependencies, installed as a library (`matrixcipher`) and a 
 
 ## Methods and tools
 
-Cryptography, encryption, integrity checking, key derivation, Python packaging, command-line tools, testing.",https://github.com/madhav-gupta-ai/matrix-cipher,Software & Tools,true,false,false,17,"Course project, FLAME University, 2022",completed,,
+Cryptography, encryption, integrity checking, key derivation, Python packaging, command-line tools, testing.",https://github.com/madhav-gupta-ai/matrix-cipher,Software & Tools,true,false,false,21,"Course project, FLAME University, 2022",completed,,,,
 wine-quality-analysis,Statistical Analysis of Wine Quality,"Exploratory multivariate analysis of 6,497 wines in R — regression, ANOVA, PCA, and factor analysis — with 92.4% colour-classification accuracy.","Conducted exploratory multivariate analysis of a 6,497-sample Wine Quality dataset using linear regression, ANOVA, PCA, and factor analysis.
 
-Identified key quality predictors and classified wines by colour with 92.4% logistic-regression accuracy.",,R;Statistics;PCA;Regression,false,true,false,4,,,,
+Identified key quality predictors and classified wines by colour with 92.4% logistic-regression accuracy.",,R;Statistics;PCA;Regression,false,true,false,99,,,,,,

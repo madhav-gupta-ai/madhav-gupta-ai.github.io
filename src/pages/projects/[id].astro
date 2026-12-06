@@ -15,7 +15,8 @@ export async function getStaticPaths() {
 
 const { project } = Astro.props;
 const d = project.data;
-const detailsHtml = marked.parse(d.detailsMd);
+// figures and GIFs load lazily so long pages stay light
+const detailsHtml = (marked.parse(d.detailsMd) as string).replaceAll('<img ', '<img loading="lazy" decoding="async" ');
 ---
 
 <Base title={`${d.title} | Madhav Gupta`} description={d.summary}>
@@ -26,13 +27,14 @@ const detailsHtml = marked.parse(d.detailsMd);
       <h1>{d.title}</h1>
       <div class="tag-row meta">
         {d.ongoing && <span class="badge">Ongoing</span>}
+        {d.award && <span class="badge">{d.award}</span>}
         {d.tags.map((t: string) => <span class="tag">{t}</span>)}
       </div>
       {
         (d.linkUrl || d.codeUrl || d.pdfUrl) && (
           <div class="actions">
             {d.linkUrl && (d.linkUrl.startsWith('http')
-              ? <a class="action mono" href={d.linkUrl} target="_blank" rel="noopener">Website ↗</a>
+              ? <a class="action mono" href={d.linkUrl} target="_blank" rel="noopener">Live app ↗</a>
               : <a class="action mono" href={d.linkUrl}>Essay →</a>)}
             {d.codeUrl && <a class="action mono" href={d.codeUrl} target="_blank" rel="noopener">GitHub ↗</a>}
             {d.pdfUrl && <a class="action mono" href={d.pdfUrl} target="_blank" rel="noopener">PDF ↗</a>}
